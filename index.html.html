@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MoneyBoot</title>
+  <link rel="icon" type="image/png" href="MONEYBOT INCONE.png"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #1a3a5c;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      /* Cor da página = cor de fundo da animação (sincronizada via .page-theme1 / .page-theme2) */
+    }
+    body.page-theme1 {
+      background: linear-gradient(-45deg, #cddff6, #b7d1f5, #d8e6ff, #c3dafc);
+      background-size: 400% 400%;
+      animation: gradientMove 6s ease infinite;
+    }
+    body.page-theme2 {
+      background: linear-gradient(to bottom, #d9e8ff, #b8cff5);
+      background-size: 100% 100%;
+      animation: none;
+    }
+    body.page-connected {
+      background: linear-gradient(-45deg, #cddff6, #b7d1f5, #d8e6ff, #c3dafc);
+      background-size: 400% 400%;
+      animation: gradientMove 6s ease infinite;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .anim-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      contain: layout style;
+    }
+    .anim-wrap {
+      width: 480px;
+      max-width: 100vw;
+      aspect-ratio: 480 / 640;
+      max-height: min(640px, 70vh);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .anim-wrap-777 {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(-45deg, #cddff6, #b7d1f5, #d8e6ff, #c3dafc);
+      background-size: 400% 400%;
+      animation: gradientMove 6s ease infinite;
+    }
+    .anim-wrap-777 video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.2s ease;
+    }
+    .anim-wrap-777 video.ativo {
+      z-index: 2;
+      opacity: 1;
+    }
+    .anim-wrap-777 video:not(.ativo) {
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .scene {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(-45deg, #cddff6, #b7d1f5, #d8e6ff, #c3dafc);
+      background-size: 400% 400%;
+      animation: gradientMove 6s ease infinite;
+    }
+    .scene.theme2 {
+      background: linear-gradient(to bottom, #d9e8ff, #b8cff5);
+    }
+    .particle {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 50%;
+      backdrop-filter: blur(4px);
+      animation: float 6s ease-in-out infinite;
+    }
+    .scene .particle:nth-child(1) { top: 20%; left: 10%; animation-delay: 0s; }
+    .scene .particle:nth-child(2) { top: 60%; left: 70%; width: 90px; height: 90px; animation-delay: 1s; }
+    .scene .particle:nth-child(3) { top: 40%; left: 40%; width: 40px; height: 40px; animation-delay: 2s; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); opacity: 0.6; }
+      50% { transform: translateY(-30px); opacity: 1; }
+    }
+    .tigre-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .video-src {
+      position: absolute;
+      width: 1px; height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      left: -9999px; top: -9999px;
+    }
+    .video-blend {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: contrast(1.05) saturate(1.05);
+      pointer-events: none;
+    }
+    .hidden { display: none !important; }
+    .glow {
+      position: absolute;
+      width: 250px; height: 250px;
+      background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.1) 70%);
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      animation: pulse 6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    }
+
+    /* Overlay: cabeçalho no topo, botão embaixo */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+      padding: 16px 0 20px;
+    }
+    .overlay .clickable { pointer-events: auto; }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .btn-conectar {
+      padding: 14px 44px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, #2d6bb8 0%, #1a4d8c 100%);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(26, 77, 140, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-conectar:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(26, 77, 140, 0.45);
+    }
+    .btn-conectar:active { transform: translateY(0); }
+
+    .loading-bar-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 20px 28px;
+      /* Fundo acompanha a cor da página/animação */
+      background: linear-gradient(to top, rgba(205, 223, 246, 0.92), rgba(183, 209, 245, 0.4), transparent);
+    }
+    body.page-theme2 .loading-bar-wrap { background: linear-gradient(to top, rgba(217, 232, 255, 0.92), rgba(184, 207, 245, 0.4), transparent); }
+    .loading-bar-wrap.visible { display: flex; }
+    .loading-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #1a3a5c;
+    }
+    .progress-track {
+      width: min(300px, 82vw);
+      height: 8px;
+      background: rgba(255,255,255,0.5);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2d6bb8, #4a9eff);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    /* Conectado: faixa embaixo no fluxo da página (não sobrepõe a animação) */
+    .connected-bar {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 24px;
+      width: 100%;
+      flex-shrink: 0;
+      background: linear-gradient(to top, rgba(205, 223, 246, 0.98), rgba(183, 209, 245, 0.6));
+    }
+    body.page-connected .connected-bar {
+      background: linear-gradient(to top, rgba(205, 223, 246, 0.98), rgba(183, 209, 245, 0.6));
+    }
+    .connected-bar.visible { display: flex; }
+    .connected-message {
+      text-align: center;
+      margin-bottom: 14px;
+      padding: 0 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1a3a5c;
+      line-height: 1.4;
+    }
+    .btn-conectado {
+      padding: 16px 44px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(21, 128, 61, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-conectado:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(21, 128, 61, 0.5);
+    }
+    .btn-conectado:active { transform: translateY(0); }
+    @keyframes badgeIn {
+      from { opacity: 0; transform: scale(0.9) translateY(-10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body class="page-theme1">
+  <div class="anim-area">
+    <div class="anim-wrap">
+      <div class="scene theme1" id="scene">
+        <canvas id="tigreCanvas" class="tigre-canvas"></canvas>
+        <video id="tigreVideoA" class="video-src" preload="auto" muted playsinline></video>
+        <video id="tigreVideoB" class="video-src" preload="auto" muted playsinline></video>
+        <div id="ambient2" class="hidden">
+          <div class="glow"></div>
+        </div>
+        <div id="particlesGroup">
+          <div class="particle"></div>
+          <div class="particle"></div>
+          <div class="particle"></div>
+        </div>
+      </div>
+      <div class="anim-wrap-777 hidden" id="anim777">
+        <video id="v777a" class="ativo" muted playsinline preload="auto" src="arquivo777/WhatsApp Video 2026-02-12 at 00.12.37.mp4"></video>
+        <video id="v777b" muted playsinline preload="auto" src="arquivo777/WhatsApp Video 2026-02-12 at 00.12.39.mp4"></video>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayInitial">
+    <div class="clickable header">
+      <img src="MONEYBOT INCONE.png" alt="MoneyBoot"/>
+      <h1>MoneyBoot</h1>
+    </div>
+    <button type="button" class="btn-conectar clickable" id="btnConectar">Conectar</button>
+  </div>
+
+  <div class="loading-bar-wrap" id="loadingBar">
+    <span class="loading-label" id="loadingLabel">Conectando ao servidor...</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="connected-bar" id="connectedBar">
+    <p class="connected-message">Conectado. Abra sua casa de apostas e comece a jogar.</p>
+    <button type="button" class="btn-conectado" id="btnConectado" aria-label="Conectado">Conectado</button>
+  </div>
+
+  <script>
+(function() {
+  const scene = document.getElementById('scene');
+  const tigreVideoA = document.getElementById('tigreVideoA');
+  const tigreVideoB = document.getElementById('tigreVideoB');
+  let currentVideo = tigreVideoA;
+  const tigreCanvas = document.getElementById('tigreCanvas');
+  const particlesGroup = document.getElementById('particlesGroup');
+  const ambient2 = document.getElementById('ambient2');
+  const ctx = tigreCanvas.getContext('2d');
+  const offscreen = document.createElement('canvas');
+  const offctx = offscreen.getContext('2d');
+  const keyParams = { vThresh: 0.90, sThresh: 0.18, gamma: 1.05 };
+  let theme = 1;
+  let bgSample = null;
+  const bgTol = 0.10;
+  const sources = ['arquivo888/esperando 1.mp4', 'arquivo888/esperando 2.mp4'];
+
+  function setTheme(next) {
+    theme = next;
+    scene.classList.toggle('theme1', theme === 1);
+    scene.classList.toggle('theme2', theme === 2);
+    particlesGroup.classList.toggle('hidden', theme !== 1);
+    ambient2.classList.toggle('hidden', theme === 1);
+    document.body.classList.toggle('page-theme1', theme === 1);
+    document.body.classList.toggle('page-theme2', theme === 2);
+  }
+  function setFallback(enable) {
+    currentVideo.classList.toggle('video-src', !enable);
+    currentVideo.classList.toggle('video-blend', enable);
+  }
+  function resizeCanvasToScene() {
+    const rect = scene.getBoundingClientRect();
+    tigreCanvas.width = Math.floor(rect.width);
+    tigreCanvas.height = Math.floor(rect.height);
+  }
+  function renderOnce() {
+    if (scene.classList.contains('hidden')) return;
+    if (currentVideo.paused || currentVideo.ended) return;
+    const vw = currentVideo.videoWidth || 640;
+    const vh = currentVideo.videoHeight || 360;
+    offscreen.width = vw;
+    offscreen.height = vh;
+    try { offctx.drawImage(currentVideo, 0, 0, vw, vh); } catch (e) { setFallback(true); return; }
+    let img;
+    try { img = offctx.getImageData(0, 0, vw, vh); } catch (e) { setFallback(true); return; }
+    if (!bgSample) {
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      const b = 8;
+      for (let y = 0; y < vh; y++) {
+        const yTop = y < b || y >= vh - b;
+        for (let x = 0; x < vw; x++) {
+          const xSide = x < b || x >= vw - b;
+          if (yTop || xSide) {
+            const i = (y * vw + x) * 4;
+            sr += img.data[i] / 255; sg += img.data[i+1] / 255; sb += img.data[i+2] / 255;
+            cnt++;
+          }
+        }
+      }
+      bgSample = { r: sr / cnt, g: sg / cnt, b: sb / cnt };
+    }
+    const data = img.data;
+    const len = data.length;
+    const vThresh0 = keyParams.vThresh;
+    const sThresh0 = keyParams.sThresh;
+    const gamma = keyParams.gamma;
+    const pixels = vw * vh;
+    const alphaBuf = new Uint8ClampedArray(pixels);
+    let nonTransparent = 0;
+    const tol2 = bgTol * bgTol;
+    for (let i = 0, p = 0; i < len; i += 4, p++) {
+      let r = data[i] / 255, g = data[i+1] / 255, b = data[i+2] / 255;
+      const maxc = Math.max(r,g,b), minc = Math.min(r,g,b);
+      const v = maxc;
+      const s = maxc === 0 ? 0 : (maxc - minc) / maxc;
+      const L = (r + g + b) / 3;
+      let w1 = 0;
+      if (v >= vThresh0) {
+        const sv = 1 - Math.min(1, s / sThresh0);
+        const vv = Math.min(1, (v - vThresh0) / (1 - vThresh0));
+        w1 = Math.min(1, Math.max(0, sv * vv));
+      }
+      const w2 = Math.min(1, Math.max(0, (L - 0.86) / 0.14)) * Math.min(1, Math.max(0, (sThresh0 - s) / sThresh0));
+      const dr = r - bgSample.r, dg = g - bgSample.g, db = b - bgSample.b;
+      const d2 = dr*dr + dg*dg + db*db;
+      const w3 = d2 < tol2 ? 1 : 0;
+      const whiteness = Math.max(w1, w2, w3);
+      const a = data[i+3];
+      const newA = Math.round(a * Math.pow(1 - whiteness, gamma));
+      alphaBuf[p] = newA;
+      if (whiteness > 0.4) {
+        const m = 1 - whiteness * 0.4;
+        data[i] = Math.round(data[i] * m);
+        data[i+1] = Math.round(data[i+1] * m);
+        data[i+2] = Math.round(data[i+2] * m);
+      }
+      if (newA > 8) nonTransparent++;
+    }
+    if (nonTransparent < (vw*vh*0.02)) {
+      nonTransparent = 0;
+      const sThresh = sThresh0 + 0.08;
+      const vThresh = vThresh0 - 0.06;
+      for (let i = 0, p = 0; i < len; i += 4, p++) {
+        let r = data[i] / 255, g = data[i+1] / 255, b = data[i+2] / 255;
+        const maxc = Math.max(r,g,b), minc = Math.min(r,g,b);
+        const v = maxc;
+        const s = maxc === 0 ? 0 : (maxc - minc) / maxc;
+        const L = (r + g + b) / 3;
+        let w1 = 0;
+        if (v >= vThresh) {
+          const sv = 1 - Math.min(1, s / sThresh);
+          const vv = Math.min(1, (v - vThresh) / (1 - vThresh));
+          w1 = Math.min(1, Math.max(0, sv * vv));
+        }
+        const w2 = Math.min(1, Math.max(0, (L - 0.84) / 0.16)) * Math.min(1, Math.max(0, (sThresh - s) / sThresh));
+        const whiteness = Math.max(w1, w2);
+        const a = data[i+3];
+        const newA = Math.round(a * Math.pow(1 - whiteness, gamma));
+        alphaBuf[p] = newA;
+        if (whiteness > 0.4) {
+          const m = 1 - whiteness * 0.4;
+          data[i] = Math.round(data[i] * m);
+          data[i+1] = Math.round(data[i+1] * m);
+          data[i+2] = Math.round(data[i+2] * m);
+        }
+        if (newA > 8) nonTransparent++;
+      }
+      if (nonTransparent < (vw*vh*0.02)) { setFallback(true); return; }
+    }
+    const bin = new Uint8Array(pixels);
+    for (let p = 0; p < pixels; p++) bin[p] = alphaBuf[p] > 24 ? 1 : 0;
+    const erode = (src, dst) => {
+      for (let y = 1; y < vh - 1; y++)
+        for (let x = 1; x < vw - 1; x++) {
+          const i0 = y * vw + x;
+          dst[i0] = src[i0 - vw - 1] & src[i0 - vw] & src[i0 - vw + 1] & src[i0 - 1] & src[i0] & src[i0 + 1] & src[i0 + vw - 1] & src[i0 + vw] & src[i0 + vw + 1];
+        }
+      for (let x = 0; x < vw; x++) { dst[x] = src[x]; dst[(vh - 1) * vw + x] = src[(vh - 1) * vw + x]; }
+      for (let y = 0; y < vh; y++) { dst[y * vw] = src[y * vw]; dst[y * vw + (vw - 1)] = src[y * vw + (vw - 1)]; }
+    };
+    const dilate = (src, dst) => {
+      for (let y = 1; y < vh - 1; y++)
+        for (let x = 1; x < vw - 1; x++) {
+          const i0 = y * vw + x;
+          dst[i0] = src[i0 - vw - 1] | src[i0 - vw] | src[i0 - vw + 1] | src[i0 - 1] | src[i0] | src[i0 + 1] | src[i0 + vw - 1] | src[i0 + vw] | src[i0 + vw + 1];
+        }
+      for (let x = 0; x < vw; x++) { dst[x] = src[x]; dst[(vh - 1) * vw + x] = src[(vh - 1) * vw + x]; }
+      for (let y = 0; y < vh; y++) { dst[y * vw] = src[y * vw]; dst[y * vw + (vw - 1)] = src[y * vw + (vw - 1)]; }
+    };
+    const tmp = new Uint8Array(pixels);
+    erode(bin, tmp); erode(tmp, bin); dilate(bin, tmp); dilate(tmp, bin);
+    const feather = new Uint8ClampedArray(pixels);
+    for (let y = 1; y < vh - 1; y++)
+      for (let x = 1; x < vw - 1; x++) {
+        const i0 = y * vw + x;
+        feather[i0] = Math.round((bin[i0 - vw - 1] + bin[i0 - vw] + bin[i0 - vw + 1] + bin[i0 - 1] + bin[i0] + bin[i0 + 1] + bin[i0 + vw - 1] + bin[i0 + vw] + bin[i0 + vw + 1]) / 9 * 255);
+      }
+    for (let x = 0; x < vw; x++) { feather[x] = bin[x] * 255; feather[(vh - 1) * vw + x] = bin[(vh - 1) * vw + x] * 255; }
+    for (let y = 0; y < vh; y++) { feather[y * vw] = bin[y * vw] * 255; feather[y * vw + (vw - 1)] = bin[y * vw + (vw - 1)] * 255; }
+    for (let i = 0, p = 0; i < len; i += 4, p++) data[i+3] = feather[p];
+    offctx.putImageData(img, 0, 0);
+    ctx.clearRect(0, 0, tigreCanvas.width, tigreCanvas.height);
+    const scale = Math.min(tigreCanvas.width / vw, tigreCanvas.height / vh);
+    const dw = vw * scale, dh = vh * scale;
+    const dx = (tigreCanvas.width - dw) / 2, dy = (tigreCanvas.height - dh) / 2;
+    ctx.drawImage(offscreen, dx, dy, dw, dh);
+    setFallback(false);
+  }
+  let animating = false;
+  function animate() {
+    if (!animating) return;
+    if (scene.classList.contains('hidden')) { animating = false; return; }
+    if (!currentVideo.paused && !currentVideo.ended) renderOnce();
+    requestAnimationFrame(animate);
+  }
+  function startFrameLoop() {
+    const video = currentVideo;
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      const cb = function() {
+        if (currentVideo !== video || scene.classList.contains('hidden')) return;
+        renderOnce();
+        video.requestVideoFrameCallback(cb);
+      };
+      video.requestVideoFrameCallback(cb);
+    } else {
+      if (!animating) { animating = true; requestAnimationFrame(animate); }
+    }
+  }
+  function assignSourceAndPlay(video, src) {
+    video.src = src;
+    video.currentTime = 0;
+    const p = video.play();
+    if (p && typeof p.then === 'function') p.catch(function(){});
+  }
+  function switchToNextVideo() {
+    const endedVideo = currentVideo;
+    setFallback(false);
+    const nextVideo = endedVideo === tigreVideoA ? tigreVideoB : tigreVideoA;
+    endedVideo.classList.remove('video-blend');
+    endedVideo.classList.add('video-src');
+    endedVideo.src = nextVideo === tigreVideoA ? sources[1] : sources[0];
+    currentVideo = nextVideo;
+    bgSample = null;
+    nextVideo.currentTime = 0;
+    const p = nextVideo.play();
+    if (p && typeof p.then === 'function') p.catch(function(){});
+    startFrameLoop();
+  }
+  function onVideoEnded() {
+    switchToNextVideo();
+    setTheme(currentVideo === tigreVideoA ? 1 : 2);
+  }
+  function startAnimation() {
+    setTheme(1);
+    currentVideo = tigreVideoA;
+    assignSourceAndPlay(tigreVideoA, sources[0]);
+    tigreVideoB.src = sources[1];
+    bgSample = null;
+    setFallback(false);
+    startFrameLoop();
+  }
+
+  resizeCanvasToScene();
+  window.addEventListener('resize', resizeCanvasToScene);
+  tigreVideoA.addEventListener('play', startFrameLoop);
+  tigreVideoB.addEventListener('play', startFrameLoop);
+  tigreVideoA.addEventListener('loadedmetadata', startFrameLoop);
+  tigreVideoB.addEventListener('loadedmetadata', startFrameLoop);
+  tigreVideoA.addEventListener('ended', onVideoEnded);
+  tigreVideoB.addEventListener('ended', onVideoEnded);
+
+  startAnimation();
+
+  // Fluxo: Conectar → barra 37s com mensagens rotativas → Conectado + animação 777
+  const overlayInitial = document.getElementById('overlayInitial');
+  const loadingBar = document.getElementById('loadingBar');
+  const loadingLabel = document.getElementById('loadingLabel');
+  const connectedBar = document.getElementById('connectedBar');
+  const progressFill = document.getElementById('progressFill');
+  const scene888 = document.getElementById('scene');
+  const anim777 = document.getElementById('anim777');
+  const v777a = document.getElementById('v777a');
+  const v777b = document.getElementById('v777b');
+  const DURATION_MS = 37000;
+
+  var loadingMessages = [
+    'Conectando ao servidor...',
+    'Identificando casa de apostas...',
+    'Validando a melhor hora para jogar...',
+    'Analisando probabilidades...',
+    'Preparando conexão segura...',
+    'Verificando disponibilidade...',
+    'Otimizando conexão...',
+    'Estabelecendo conexão...',
+    'Quase lá...'
+  ];
+
+  function startAnim777() {
+    function mostrar(v) {
+      v777a.classList.toggle('ativo', v === v777a);
+      v777b.classList.toggle('ativo', v === v777b);
+    }
+    v777a.addEventListener('ended', function() {
+      mostrar(v777b);
+      v777b.currentTime = 0;
+      v777b.play().catch(function(){});
+    });
+    v777b.addEventListener('ended', function() {
+      mostrar(v777a);
+      v777a.currentTime = 0;
+      v777a.play().catch(function(){});
+    });
+    v777a.currentTime = 0;
+    v777a.play().catch(function(){});
+  }
+
+  document.getElementById('btnConectar').addEventListener('click', function() {
+    overlayInitial.classList.add('hidden');
+    loadingBar.classList.add('visible');
+    progressFill.style.width = '0%';
+    if (loadingLabel) loadingLabel.textContent = loadingMessages[0];
+
+    var start = performance.now();
+    var lastMsgIndex = 0;
+    var msgInterval = DURATION_MS / loadingMessages.length;
+
+    function tick(now) {
+      var elapsed = now - start;
+      var pct = Math.min(100, (elapsed / DURATION_MS) * 100);
+      progressFill.style.width = pct + '%';
+
+      var idx = Math.min(loadingMessages.length - 1, Math.floor(elapsed / msgInterval));
+      if (idx !== lastMsgIndex && loadingLabel) {
+        lastMsgIndex = idx;
+        loadingLabel.textContent = loadingMessages[idx];
+      }
+
+      if (pct < 100) {
+        requestAnimationFrame(tick);
+      } else {
+        loadingBar.classList.remove('visible');
+        tigreVideoA.pause();
+        tigreVideoB.pause();
+        scene888.classList.add('hidden');
+        anim777.classList.remove('hidden');
+        document.body.classList.remove('page-theme1');
+        document.body.classList.remove('page-theme2');
+        document.body.classList.add('page-connected');
+        startAnim777();
+        connectedBar.classList.add('visible');
+      }
+    }
+    requestAnimationFrame(tick);
+  });
+
+  var btnConectado = document.getElementById('btnConectado');
+  if (btnConectado) {
+    btnConectado.addEventListener('click', function() {
+      // Botão clicável: pode abrir casa de apostas ou outra ação
+    });
+  }
+})();
+  </script>
+</body>
+</html>
